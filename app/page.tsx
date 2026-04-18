@@ -1,65 +1,150 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useEffect, useState } from "react";
+import { units } from "@/lib/data";
+import UnitCard from "@/components/UnitCard";
+
+export default function Dashboard() {
+  const [completionData, setCompletionData] = useState<Record<string, number[]>>(
+    {}
+  );
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    const data: Record<string, number[]> = {};
+    units.forEach((unit) => {
+      try {
+        const stored = localStorage.getItem(`stm-completed-${unit.id}`);
+        data[unit.id] = stored ? JSON.parse(stored) : [];
+      } catch {
+        data[unit.id] = [];
+      }
+    });
+    setCompletionData(data);
+    setMounted(true);
+
+    const handleStorage = () => {
+      const updated: Record<string, number[]> = {};
+      units.forEach((unit) => {
+        try {
+          const stored = localStorage.getItem(`stm-completed-${unit.id}`);
+          updated[unit.id] = stored ? JSON.parse(stored) : [];
+        } catch {
+          updated[unit.id] = [];
+        }
+      });
+      setCompletionData(updated);
+    };
+
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
+  }, []);
+
+  const totalQuestions = units.reduce(
+    (sum, u) => sum + u.questions.length,
+    0
+  );
+  const totalCompleted = units.reduce(
+    (sum, u) => sum + (completionData[u.id]?.length || 0),
+    0
+  );
+  const overallPct =
+    totalQuestions > 0
+      ? Math.round((totalCompleted / totalQuestions) * 100)
+      : 0;
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
+    <div
+      className={`min-h-screen bg-[#000000] transition-opacity duration-700 ease-in-out ${
+        mounted ? "opacity-100" : "opacity-0"
+      }`}
+    >
+      <div className="max-w-5xl mx-auto px-6 py-10 space-y-10">
+        
+        {/* Top Nav with Full Syllabus button */}
+        <nav className="flex justify-end">
+          <a
+            href="/syllabus/stm.pdf"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 border border-[#1a1a1a] rounded-full px-4 py-2 hover:bg-white hover:text-black transition-all duration-300 ease-in-out"
+          >
+            <div className="h-2 w-2 rounded-sm bg-blue-500" />
+            <span className="text-sm font-medium">Full Syllabus</span>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="ml-1 opacity-50"
+            >
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+              <polyline points="15 3 21 3 21 9" />
+              <line x1="10" y1="14" x2="21" y2="3" />
+            </svg>
+          </a>
+        </nav>
+
+        {/* Hero Section */}
+        <div className="text-center space-y-4">
+          <p className="text-xs font-bold tracking-[0.3em] text-[#a1a1aa] uppercase">
+            Academic Research Platform
+          </p>
+          <h1 className="text-5xl md:text-6xl font-bold text-[#ffffff] tracking-tight">
+            Software Testing Methodologies
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p className="text-sm md:text-base text-[#a1a1aa] font-medium">
+            A minimalist modern web.
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+
+        {/* Overall Completion Box */}
+        <div className="mx-auto max-w-xl bg-[#0a0a0a] border border-[#1a1a1a] rounded-2xl p-6">
+          <div className="flex justify-between items-center mb-3 text-xs font-bold tracking-widest text-[#a1a1aa] uppercase">
+            <span>Syllabus Completion</span>
+            <span className="text-[#ffffff] text-sm tabular-nums">{overallPct}%</span>
+          </div>
+          
+          <div className="w-full h-2 rounded-full bg-gray-800 overflow-hidden mb-3">
+            <div
+              className="h-full bg-white rounded-full transition-all duration-700 ease-in-out"
+              style={{ width: `${overallPct}%` }}
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+          </div>
+
+          <div className="text-center text-xs font-medium tracking-[0.1em] text-[#a1a1aa] uppercase tabular-nums">
+            {totalCompleted} OF {totalQuestions} TOPICS MASTERED
+          </div>
         </div>
-      </main>
+
+        {/* Unit Cards Grid */}
+        <div className="grid md:grid-cols-3 gap-6">
+          {units.map((unit) => {
+            const completed = completionData[unit.id]?.length || 0;
+            const percentage =
+              unit.questions.length > 0
+                ? (completed / unit.questions.length) * 100
+                : 0;
+            return (
+              <UnitCard
+                key={unit.id}
+                id={unit.id}
+                title={unit.title}
+                description={unit.description}
+                percentage={percentage}
+                questionCount={unit.questions.length}
+                completedCount={completed}
+              />
+            );
+          })}
+        </div>
+
+      </div>
     </div>
   );
 }
